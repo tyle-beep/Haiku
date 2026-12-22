@@ -53,6 +53,7 @@ mod id {
     pub const CASTLE: u16 = 63;
     pub const BUILDINGS: u16 = 64; // cheats2
     pub const GIVE_ITEM: u16 = 65; // castlegifts
+    pub const VEIN_POINTS: u16 = 66;
     pub const LOG: u16 = 80;
     pub const SUPPORT_A: u16 = 81;
     pub const SUPPORT_B: u16 = 82;
@@ -120,7 +121,7 @@ pub fn items(group: u8) -> Vec<Item> {
             v
         }
         1 => vec![CRIT, HIT, MISS, GOD, OHKO, AGAIN, MOVE, VEINS, VEIN_REUSE, CAPTURE, TURN, EXP_MULT, GROWTH, WEAPONS],
-        2 => vec![GOLD, GIVE_ITEM, CONVOY, SEALS, CASTLE, BUILDINGS], // castlegifts: GIVE_ITEM
+        2 => vec![GOLD, GIVE_ITEM, CONVOY, SEALS, CASTLE, VEIN_POINTS, BUILDINGS], // castlegifts: GIVE_ITEM
         _ => vec![LOG, SUPPORT_A, SUPPORT_B, SUPPORT_RANK, SUPPORT_SET, CHAPTER],
     };
     list.into_iter().map(Item::Cheat).collect()
@@ -255,7 +256,8 @@ pub fn row(cid: u16, settings: &Settings) -> (String, Option<String>, String) {
         // castlegifts
         id::GIVE_ITEM => (s("Add an Item"), None, s("Any item the game has, one at a time, into the convoy: the online Battle and Visit Bonuses too.")),
         id::CONVOY => (s("Fill the Convoy"), None, s("99 of every item in the convoy.")),
-        id::CASTLE => (s("Max My Castle Resources"), None, s("99 of every ore and food, and 99 Dragon Vein Points to build and upgrade with.")),
+        id::CASTLE => (s("Max My Castle Resources"), None, s("99 of every ore and food.")),
+        id::VEIN_POINTS => (s("Max Dragon Vein Points"), None, s("99 Dragon Vein Points to build and upgrade with in My Castle.")),
         id::BUILDINGS => (
             s("Max Buildings"),
             None,
@@ -565,6 +567,10 @@ pub fn press(cid: u16, page: Page, row: usize) -> Press {
         }
         id::CASTLE => {
             host::request(Action::MaxCastle);
+            Press::Nothing
+        }
+        id::VEIN_POINTS => {
+            host::request(Action::MaxVeinPoints);
             Press::Nothing
         }
         id::BUILDINGS => {

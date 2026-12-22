@@ -378,6 +378,8 @@ pub enum Action {
     MaxGold,
     FillConvoy,
     MaxCastle,
+    /// 99 Dragon Vein Points, apart from the ores and food
+    MaxVeinPoints,
     /// cheats2: every building to its highest level, one by one
     MaxBuildings,
     /// castlegifts: one more of an item in the convoy
@@ -1262,8 +1264,7 @@ fn run(s: &mut State, system: &mut System, action: Action) {
         Action::MaxCastle => {
             // castle::CastleUserData: ores at *(+0xD4) and their "found"
             // bits at +0xDC, food at *(+0xD8) and its bits at +0xDE (as
-            // AddGemstoneNum / AddFoodNum keep them, 99 at most); Dragon
-            // Vein Points at +0xD0 (what a building's upgrade costs)
+            // AddGemstoneNum / AddFoodNum keep them, 99 at most)
             let castle = r32(m, zakuro_core::region::us(CASTLE));
             let cud = if castle != 0 { r32p(m, castle + 8) } else { 0 };
             let gems = r32p(m, zakuro_core::region::us(GEMSTONES) + 4).min(32);
@@ -1285,9 +1286,20 @@ fn run(s: &mut State, system: &mut System, action: Action) {
                 let v = r8(m, bit) | 1 << (i & 7);
                 w8(m, bit, v);
             }
+            notice(s, format!("My Castle: 99 of every ore ({gems}) and food ({foods})."));
+        }
+        Action::MaxVeinPoints => {
+            // castle::CastleUserData: Dragon Vein Points at +0xD0, kept
+            // x100 (what a building's upgrade costs)
+            let castle = r32(m, zakuro_core::region::us(CASTLE));
+            let cud = if castle != 0 { r32p(m, castle + 8) } else { 0 };
+            if cud == 0 {
+                notice(s, "Dragon Vein Points: load a save first.".to_string());
+                return;
+            }
             let points = r32(m, cud + 0xD0);
             w32(m, cud + 0xD0, points.max(99 * 100));
-            notice(s, format!("My Castle: 99 of every ore ({gems}) and food ({foods}), 99 Dragon Vein Points."));
+            notice(s, "My Castle: 99 Dragon Vein Points.".to_string());
         }
         Action::MaxBuildings => {
             if !s.in_castle {
@@ -1496,6 +1508,7 @@ fn script_command(system: &mut System, command: &str, frame: u64) {
                 Err(_) => println!("cheats: frame {frame} give wants an item id, not {rest}"),
             },
             "castle" => s.pending.push_back(Action::MaxCastle),
+            "veinpoints" => s.pending.push_back(Action::MaxVeinPoints),
             // cheats2
             "buildings" => s.pending.push_back(Action::MaxBuildings),
             "item" => {
